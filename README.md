@@ -7,6 +7,12 @@
 - `#inputleap` on LiberaChat IRC network, for support with Input Leap.
 - `#inputleap-dev` on LiberaChat IRC network, for discussing development of Input Leap.
 
+### About this fork
+
+The [original repository](https://github.com/input-leap/input-leap) was archived in July 2026. This
+fork adds clipboard sharing to clients running on Wayland, see
+[Clipboard sharing on Wayland](#clipboard-sharing-on-wayland).
+
 ### What is it?
 
 Input Leap is software that mimics the functionality of a KVM switch, which
@@ -27,7 +33,7 @@ Whereas Synergy has moved beyond its goals from the 1.x era, Input Leap aims to
 maintain that simplicity. Input Leap will let you use your keyboard and mouse
 from one computer to control one or more other computers.
 
-Clipboard sharing is supported (**Note:** Not currently supported on Linux/Wayland).
+Clipboard sharing is supported (**Note:** On Linux/Wayland only text and HTML are supported, and only on clients).
 
 That's it.
 
@@ -78,6 +84,41 @@ inevitably result in a delay in the issue being fixed!
 
 Please also see the IRC channels at the top of the README for other methods of
 support.
+
+### Clipboard sharing on Wayland
+
+In Input Leap 3.0.3, a client running on Wayland discards every clipboard it receives and never sends
+its own, because `EiScreen::getClipboard()` and `EiScreen::setClipboard()` are not implemented
+([#1698](https://github.com/input-leap/input-leap/issues/1698)). This fork implements them for text
+and HTML with the Clipboard portal.
+
+Requirements: libportal 0.10 or later when building, and a desktop environment that supports the
+Clipboard portal. When it works, the client logs
+`Clipboard sharing is available through the desktop portal`.
+
+- An application that is slow to provide its clipboard does not block the mouse and keyboard:
+  transfers are given up after 3 seconds.
+- Selections that password managers mark with `x-kde-passwordManagerHint` are not shared.
+- Not supported: images, the primary selection, and servers running on Wayland.
+- With `--disable-crypto`, the clipboard is sent over the network unencrypted.
+
+Tested on 2026-12-28 with KDE Plasma 6.8.4 and libportal 0.11.0 on Arch Linux:
+
+| Test | Result |
+|---|---|
+| Unit tests (9 of them new) | 136 of 136 passed |
+| Integration tests | 19 of 19 passed |
+| Text, X11 server to Wayland client and back, twice | Passed |
+| HTML, X11 server to Wayland client and back | Passed |
+| 400 KB of text, X11 server to Wayland client and back | Passed |
+| Selection marked as a password stays on the client | Passed |
+| Text from a Windows server to the Wayland client | Received and offered to applications |
+| Text from the Wayland client to a Windows server | Not verified |
+| GNOME and other desktops | Not tested |
+
+The X11 server ran in Xvfb on the same machine as the client. The code does not build with OpenSSL 4
+because of an unrelated error in `SecureUtils.cpp`; the tests used Arch Linux's patch for it, which
+is not included here.
 
 ### Contributions
 
@@ -150,7 +191,7 @@ __Q: Is it possible to use Input Leap on Mac OS X / OS X versions prior to 10.12
 > A: Currently:
 >    - Input Leap currently has limited UTF-8 support; issues have been reported with processing various languages.
 >      - *(see [#860](https://github.com/input-leap/input-leap/issues/860))*
->    - Clipboard sharing is not currently supported on Linux/Wayland.
+>    - Clipboard sharing on Linux/Wayland is limited to text and HTML, and is only supported on clients.
 >    - AltGr key combinations when Server is linux and client is Windows don't usually work out of the box. See [#100](https://github.com/input-leap/input-leap/issues/100) for a workaround
 >
 > The complete list of open issues can be found in the ['Issues' tab on GitHub](https://github.com/input-leap/input-leap/issues?q=is%3Aissue+is%3Aopen). Help is always appreciated.
