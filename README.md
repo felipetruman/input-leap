@@ -112,8 +112,8 @@ Tested on 2026-12-28 with KDE Plasma 6.8.4 and libportal 0.11.0 on Arch Linux:
 | HTML, X11 server to Wayland client and back | Passed |
 | 400 KB of text, X11 server to Wayland client and back | Passed |
 | Selection marked as a password stays on the client | Passed |
-| Text from a Windows server to the Wayland client | Received and offered to applications |
-| Text from the Wayland client to a Windows server | Not verified |
+| Copy and paste from a Windows server to the Wayland client | Passed (manual test) |
+| Copy and paste from the Wayland client to a Windows server | Passed (manual test) |
 | GNOME and other desktops | Not tested |
 
 The X11 server ran in Xvfb on the same machine as the client. The code does not build with OpenSSL 4
