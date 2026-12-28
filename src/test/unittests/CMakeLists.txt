@@ -46,8 +46,11 @@ if (BUILD_XWINDOWS)
     file(GLOB xwin_sources "platform/XWindows*.cpp")
     file(GLOB xwin_headers "platform/XWindows*.h")
 endif()
+if (BUILD_LIBEI)
+    file(GLOB ei_sources "platform/Portal*.cpp")
+endif()
 
-list(APPEND sources ${mswin_sources} ${carbon_sources} ${xwin_sources})
+list(APPEND sources ${mswin_sources} ${carbon_sources} ${xwin_sources} ${ei_sources})
 list(APPEND headers ${mswin_headers} ${carbon_headers} ${xwin_headers})
 
 include_directories(

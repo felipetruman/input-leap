@@ -71,6 +71,9 @@ public:
     void fakeMouseWheel(std::int32_t xDelta, std::int32_t yDelta) const override;
     void fakeKey(std::uint32_t keycode, bool is_down) const;
 
+    /// Notifies that a local application changed the clipboard. May be called from any thread.
+    void send_clipboard_grabbed(ClipboardID id);
+
 
     // IPlatformScreen overrides
     void enable() override;

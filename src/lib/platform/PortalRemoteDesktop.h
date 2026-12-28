@@ -19,10 +19,14 @@
 #include "config.h"
 
 #include "mt/Thread.h"
+#include "inputleap/Clipboard.h"
 #include "platform/EiScreen.h"
 
 #include <glib.h>
 #include <libportal/portal.h>
+
+#include <cstdint>
+#include <mutex>
 
 #if !HAVE_LIBPORTAL_OUTPUT_NONE
 // Added in libportal ad82a74 Jun 2022, not yet released in libportal 0.6
@@ -36,6 +40,11 @@ class PortalRemoteDesktop {
 public:
     PortalRemoteDesktop(EiScreen *screen, IEventQueue *events);
     ~PortalRemoteDesktop();
+
+    /// Copies the last selection made by a local application.
+    bool get_clipboard(IClipboard* clipboard) const;
+    /// Offers the clipboard contents to local applications.
+    bool set_clipboard(const IClipboard* clipboard);
 
 private:
     void glib_thread();
@@ -54,6 +63,27 @@ private:
 
     int fake_eis_fd();
 
+#if HAVE_LIBPORTAL_CLIPBOARD
+    void init_clipboard();
+    void disconnect_clipboard_signals();
+    gboolean claim_selection();
+    void cb_selection_owner_changed(const char* const* mime_types, bool session_is_owner);
+    void cb_selection_transfer(const char* mime_type, std::uint32_t serial);
+
+    static void cb_selection_owner_changed_cb(XdpSession*, char** mime_types,
+                                              gboolean session_is_owner, gpointer data)
+    {
+        reinterpret_cast<PortalRemoteDesktop*>(data)->cb_selection_owner_changed(mime_types,
+                                                                                 session_is_owner);
+    }
+
+    static void cb_selection_transfer_cb(XdpSession*, const char* mime_type, guint serial,
+                                         gpointer data)
+    {
+        reinterpret_cast<PortalRemoteDesktop*>(data)->cb_selection_transfer(mime_type, serial);
+    }
+#endif
+
 private:
     EiScreen* screen_;
     IEventQueue* events_;
@@ -67,6 +97,17 @@ private:
 
     guint session_signal_id_ = 0;
     guint session_iteration_ = 0; /// The number of successful sessions we've had already
+
+#if HAVE_LIBPORTAL_CLIPBOARD
+    // The session is only used from the glib thread, the main thread only accesses the members
+    // protected by the mutex. This way a slow application never blocks input events.
+    guint selection_owner_changed_signal_id_ = 0;
+    guint selection_transfer_signal_id_ = 0;
+
+    mutable std::mutex clipboard_mutex_;
+    Clipboard clipboard_; /// The current selection, regardless of which side it comes from
+    guint claim_selection_source_id_ = 0;
+#endif
 };
 
 } // namespace inputleap

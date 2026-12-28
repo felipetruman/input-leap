@@ -169,7 +169,10 @@ const EventTarget* EiScreen::get_event_target() const
 
 bool EiScreen::getClipboard(ClipboardID id, IClipboard* clipboard) const
 {
-    return false;
+    if (!portal_remote_desktop_ || id != kClipboardClipboard) {
+        return false;
+    }
+    return portal_remote_desktop_->get_clipboard(clipboard);
 }
 
 void EiScreen::getShape(int32_t& x, int32_t& y, int32_t& w, int32_t& h) const
@@ -376,7 +379,12 @@ void EiScreen::leave()
 
 bool EiScreen::setClipboard(ClipboardID id, const IClipboard* clipboard)
 {
-    return false;
+    // A null clipboard means that another screen has new contents that we'll get later. Until then
+    // the local selection is left alone.
+    if (!portal_remote_desktop_ || id != kClipboardClipboard || !clipboard) {
+        return false;
+    }
+    return portal_remote_desktop_->set_clipboard(clipboard);
 }
 
 void EiScreen::checkClipboards()
@@ -519,6 +527,14 @@ void EiScreen::remove_device(struct ei_device *device)
 void EiScreen::send_event(EventType type, EventDataBase* data)
 {
     events_->add_event(type, get_event_target(), data);
+}
+
+void EiScreen::send_clipboard_grabbed(ClipboardID id)
+{
+    ClipboardInfo info;
+    info.m_id = id;
+    info.m_sequenceNumber = 0; // only used by the primary screen
+    send_event(EventType::CLIPBOARD_GRABBED, create_event_data<ClipboardInfo>(info));
 }
 
 ButtonID EiScreen::map_button_from_evdev(ei_event* event) const
