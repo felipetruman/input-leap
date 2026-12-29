@@ -140,6 +140,9 @@ std::uint32_t EiKeyState::convert_mod_mask(std::uint32_t xkb_mask) const
             barrier_mask |= (1 << kKeyModifierBitAlt);
         else if (strcmp(XKB_MOD_NAME_LOGO, name) == 0)
             barrier_mask |= (1 << kKeyModifierBitSuper);
+        // AltGr: without it, level 3 symbols (br: '?' on W) look like unmodified keys
+        else if (strcmp("Mod5", name) == 0 || strcmp("LevelThree", name) == 0)
+            barrier_mask |= (1 << kKeyModifierBitAltGr);
     }
 
     return barrier_mask;
