@@ -1,0 +1,1 @@
+Fixed wrong characters typed on Wayland clients when the keyboard layout also has the symbol on an AltGr level, e.g. "?" typed as "w" with the Brazilian layout.
